@@ -3,10 +3,7 @@
 
 
 <div align="center">
-    <h1> 
-      <img src="assets/imgs/logo.svg" width="35" height="35" /> SOAR
-    </h1>
-    </h1>
+
     <h2>Quality-Adaptive Multi-UAV 3D Reconstruction
 with Sparse Workload Redistribution</h2>
     <strong>IROS 2026 </strong>
@@ -29,7 +26,7 @@ with Sparse Workload Redistribution</h2>
 
 ## 📢 News
 
-<!-- The code of QUARTZ is released. -->- **[09/10/2026]**: 
+<!-- **[09/10/2026]**: The code of QUARTZ is released. -->- 
 - **[16/06/2026]**: QUARTZ is accepted to IROS 2026 (acceptance rate: 36%). 
 
 ## 📜 Introduction
