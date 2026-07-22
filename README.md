@@ -27,6 +27,7 @@
 <!-- **[09/10/2026]**: The code of QUARTZ is released. -->
 
 - **[16/06/2026]**: QUARTZ was accepted to IROS 2026 (acceptance rate: 36%).
+- Code of QUARTZ will be released very soon. 
 
 ## 📜 Introduction
 
