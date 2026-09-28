@@ -1,0 +1,112 @@
+services:
+  ros-master:
+    image: px4io/px4-dev-ros-noetic
+    command: >
+      bash -c "roscore &  # Start roscore in the background
+               /root/scripts/load_all_parameters.py &&  # Load parameters
+               tail -f /dev/null"  # Keep the container running
+    networks:
+      - ros_network
+    volumes:
+      - ./params:/root/params
+      - ./profiles:/root/profiles
+      - ./scripts:/root/scripts
+      - ${HOME}/.ros/log/:/root/.ros/log
+    environment:
+      # - RUN_ID=${RUN_ID:-0}
+      - WORLD=$WORLD
+      - LOGGING_FOLDER=${LOGGING_FOLDER:-run}
+    restart: always
+
+  drone-simulator:
+    depends_on:
+        - ros-master
+    build:
+      context: ./drone-simulator
+      dockerfile: Dockerfile
+      args: 
+        BRANCH_COMMIT: "${drone_simulator_commit}"
+      # cache_from:
+      #   - registry.gitlab.inria.fr/chroma1/drones/project-avenue/master/drone-simulator:latest
+    networks:
+      - ros_network
+    environment:
+      - DISPLAY=${DISPLAY:-0}
+      - "ROS_MASTER_URI=http://ros-master:11311"
+      - MANUAL_LAUNCH=${MANUAL_LAUNCH:-true}
+      - WORLD=$WORLD
+    command: >
+      bash -c -it '
+        source ~/.bashrc &&
+        roslaunch chroma_gazebo_interfaces drone_simulator.launch world:=${WORLD:-house}
+      '
+    restart: always
+
+  map-frontiers:
+    depends_on:
+        - drone-simulator
+    build:
+      context: ./map-frontiers
+      dockerfile: Dockerfile
+      args: 
+        BRANCH_COMMIT: "${map_frontiers_commit}"
+      # cache_from:
+      #   - registry.gitlab.inria.fr/chroma1/drones/project-avenue/master/map-frontiers:latest
+      ssh:
+        - default=${SSH_AUTH_SOCK}
+    command: >
+      bash -c -it '
+        source devel/setup.bash &&
+        roslaunch map_frontiers avenue.launch
+      '
+    networks:
+      - ros_network
+    environment:
+      - DISPLAY=${DISPLAY:-0}
+      - "ROS_MASTER_URI=http://ros-master:11311"
+      - MANUAL_LAUNCH=${MANUAL_LAUNCH:-true}
+      - LOGGING_FOLDER=${LOGGING_FOLDER:-run}
+      - RUN_ID=${RUN_ID:-0}
+      - WORLD=$WORLD
+      - NBV_SELECTOR_PROFILE=${NBV_SELECTOR_PROFILE:-}
+    volumes:
+      - ./params:/root/params:ro # read-only
+      - ${HOME}/.ros/log/maps/groundtruth:/root/.ros/log/maps/groundtruth:ro
+      - ${HOME}/.ros/log/:/root/.ros/log
+    restart: always
+
+  mav-voxblox-planning:
+    depends_on:
+        - map-frontiers
+    build:
+      context: ./mav-voxblox-planning
+      dockerfile: Dockerfile
+      args: 
+        BRANCH_COMMIT: "${mav_voxblox_planning_commit}"
+        VOXBLOX_BRANCH_COMMIT: "${map_frontiers_commit}"
+      ssh:
+        - default=${SSH_AUTH_SOCK}
+      # cache_from:
+      #   - registry.gitlab.inria.fr/chroma1/drones/project-avenue/master/mav-voxblox-planning:latest
+    command: >
+      bash -c -it '
+        source devel/setup.bash &&
+        roslaunch mav_local_planner avenue.launch
+      '
+    networks:
+      - ros_network
+    environment:
+      - DISPLAY=${DISPLAY}
+      - "ROS_MASTER_URI=http://ros-master:11311"
+      - MANUAL_LAUNCH=${MANUAL_LAUNCH:-true}
+      - LOGGING_FOLDER=${LOGGING_FOLDER:-run}
+      - RUN_ID=${RUN_ID:-0}
+      - WORLD=$WORLD
+    volumes:
+      - ${HOME}/.ros/log/:/root/.ros/log
+      - ./params:/root/params:ro # read-only
+    restart: always
+
+networks:
+  ros_network:
+    driver: bridge

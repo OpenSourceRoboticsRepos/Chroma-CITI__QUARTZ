@@ -1,0 +1,14 @@
+services:
+  drone-simulator:
+    build:
+      args:
+        USING_GPU: true
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    environment:
+      - "USING_GPU=true"

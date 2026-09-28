@@ -1,0 +1,9 @@
+[submodule "drone-simulator"]
+	path = drone-simulator
+	url = https://github.com/Chroma-CITI/QUARTZ-simulator.git
+[submodule "map-frontiers"]
+	path = map-frontiers
+	url = https://github.com/Chroma-CITI/QUARTZ-map-frontiers.git
+[submodule "mav-voxblox-planning"]
+	path = mav-voxblox-planning
+	url = https://github.com/Chroma-CITI/QUARTZ-mav-voxblox.git

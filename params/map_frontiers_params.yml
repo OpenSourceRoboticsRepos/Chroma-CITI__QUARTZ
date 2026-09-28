@@ -1,0 +1,55 @@
+NBV_selector:
+
+  # Generic params
+  # If nbv_selector_profile is given, overload views_generation_method and views_selection_method
+  nbv_selector_profile: "ours" # E.g. "closest_frontier", "highest_frontier", "speed", ...
+  do_occlusions_check: true
+  use_freespace: false
+  remove_inacess_frontiers: false # If set to true, might not generate views
+  # Setting bounding_box only to overwrite the default value associated to the world!
+  # bounding_box: [10.0, -20.0, 11.0, -11.0, 100.0, 0.0] # For exploration. [xmax, xmin, ymax, ymin, zmax, zmin]
+
+  # Important note : quality area overwrite distance min / distance max
+  # Only portions of the quality areas within the bouding box will be considered 
+  # Within bounding box but outside of quality areas/ quality areas not defined -> distance_min / distance_max value applies
+  # Within quality area, quality threshold applies 
+  # If two quality areas overlap, the high quality threshold will apply
+
+  # quality_areas:
+  # - {bounding_box: [20.0, -25.0, 20.0, -20.0, 20.0, 0.0], quality: 8.5}
+  # - {bounding_box: [-14.0, -21.0, -7.0, 5.5, 5.5, 0.0], quality: 1.5}
+  nb_of_subsampled_views: 500
+  forced_safety: false
+  distance_min: 4.0
+  distance_max: 5.0
+
+  # Views generation/selection params
+  views_generation_method: "gradient"
+  views_selection_method: ""
+  views_sampling_method: ""
+
+  # Cost computation params
+  quality_objective: 0.5
+  image_component_weight: 1.0
+  metrics_component_weight: 1.0
+  use_distance_in_metrics_component: true
+  use_topology: false
+  use_coordination: true
+  use_replanning: true
+  use_repulsion_max: false
+  use_repass: true
+  topology_component_weight: 0.0
+  coordination_component_weight: 2.0
+
+  # Goal reachability params
+  distance_tolerance: 0.2
+  angular_tolerance: 10.0
+
+  # Logs
+  verbose: false
+  verbose_planning: true
+  verbose_multi: false
+  verbose_view_generation: false
+  verbose_view_evaluation: false
+  timer: true
+  extra_viz: true

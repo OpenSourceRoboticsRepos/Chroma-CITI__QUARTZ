@@ -1,0 +1,13 @@
+services:
+  drone-simulator:
+    container_name: drone-simulator
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix
+
+  map-frontiers:
+    container_name: map-frontiers
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix
+
+  mav-voxblox-planning:
+    container_name: mav-voxblox-planning

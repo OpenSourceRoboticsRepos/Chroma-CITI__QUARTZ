@@ -1,0 +1,19 @@
+# Project specifications
+using_simulation: true
+
+# Drone id
+number_of_drones: 3
+drone_name: iris_velodyne
+# drone_name: intelaero_bugwright
+
+# Drone specifications
+lidar_min_range: 0.42
+lidar_max_range: 9.0
+vertical_min_angle: -35.0 # In rad
+vertical_max_angle: 30.0 # In rad
+gaussian_noise: 0.008
+range_noise_slope: 0.00127 # gives ~1.5cm at 10m
+
+# Map parameters
+voxel_size: &voxel_size 0.25
+voxels_per_side: &voxels_per_side 8

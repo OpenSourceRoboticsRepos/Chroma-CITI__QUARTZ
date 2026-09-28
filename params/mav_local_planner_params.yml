@@ -1,0 +1,18 @@
+mav_local_planner:
+  safe_navigation: true
+  robot_radius: 0.5
+  avoid_collisions: true
+  smoother_name: "loco"
+  command_publishing_dt: 0.1
+  replan_dt: 2.0
+  v_max: 4.5
+  a_max: 4.5
+  yaw_rate_max: 1.0
+  sampling_dt: 0.01
+  # Collision checker params
+  collision_check_dt: 0.2
+  number_of_points_to_collision_check: 60
+  number_of_consecutive_blocked_points_for_collision: 2
+  # Idle checker params
+  idle_queue_size: 50
+  min_speed_treshold: 0.1
