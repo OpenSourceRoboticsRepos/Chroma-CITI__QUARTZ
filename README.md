@@ -16,7 +16,7 @@
 <br>
 
 <a href=""><img alt="Paper" src="https://img.shields.io/badge/Paper-IEEE-blue"/></a>
-<a href=""><img alt="arXiv" src="https://img.shields.io/badge/Paper-arXiv-red"/></a>
+<a href="https://arxiv.org/abs/2607.24233"><img alt="arXiv" src="https://img.shields.io/badge/Paper-arXiv-red"/></a>
 
 </div>
 
@@ -27,7 +27,9 @@
 <!-- **[09/10/2026]**: The code of QUARTZ is released. -->
 
 - **[16/06/2026]**: QUARTZ was accepted to IROS 2026 (acceptance rate: 36%).
-- Code of QUARTZ will be released very soon. 
+- **[28/09/2026]**: QUARTZ was presented at IROS 2026.
+- **[28/09/2026]**: The code of QUARTZ is released !
+More comments and updates to come. 
 
 ## 📜 Introduction
 
@@ -172,7 +174,7 @@ Once in the container, don't forget to source ros:
 
 The project is divided in three submodules:
 
-- **drone_simulator**
+- **drone-simulator**
 
 Drone simulator is the submodule in charge of:
 
@@ -181,14 +183,14 @@ Drone simulator is the submodule in charge of:
     - creating a coherent tf tree for each drone
     - connecting each drone to its controller (either gazebo or px4)
 
-- **map_frontiers**
+- **map-frontiers**
 
 Map frontiers is the submodule in charge of:
 
     - Mapping the explored environment using all the drones sensors' output
     - Computing the Next Best View (NBV) for each drone
 
-- **mav_voxblox_planning**
+- **mav-voxblox-planning**
 
 Mav voxblox is the submodule in charge of:
 
