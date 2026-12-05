@@ -1,0 +1,128 @@
+#### QUARTZ (IROS 2026) -- CPU-only, headless, single-container replication image.
+####
+#### Upstream runs 4 docker-compose services (ros-master on px4io/px4-dev-ros-noetic, drone-simulator
+#### on px4io/px4-dev-ros-noetic + a PX4-Autopilot fork built for SITL, map-frontiers and
+#### mav-voxblox-planning on osrf/ros:noetic-desktop-full, sources cloned over SSH). This image puts
+#### the same three ROS 1 Noetic code bases in ONE catkin workspace on osrf/ros:noetic-desktop-full
+#### and runs the whole mission in one container with one roscore (no X server, no GPU, no PX4):
+####   - drone-simulator (Chroma-CITI/QUARTZ-simulator @ e22c9b2): Gazebo 11 world + N drones
+####     (PX4-free intelaero_bugwright model with the repo's own CPU ray-sensor "velodyn" lidar plugin,
+####     spawned under the upstream default "iris_velodyne_<i>" names; kinematic "simulation" pilot =
+####     upstream default using_simulation:true), pointcloud fusion.
+####   - map-frontiers (Chroma-CITI/QUARTZ-map-frontiers @ c5267b4): voxblox(voxfield) TSDF/ESDF
+####     server, one NBV_Selector per drone (the QUARTZ planner), ExplorationTracker.
+####   - mav-voxblox-planning (Chroma-CITI/QUARTZ-mav-voxblox @ 2516548): one mav_local_planner per drone.
+#### The drone-simulator repo is cloned partially (blob filter + sparse checkout) to skip ~75 MB of
+#### videos / FreeCAD files / unused worlds; the 'structure' world (self-contained) is used.
+####
+#### Build (from the repository root):
+####   docker build --progress=plain -f docker/Dockerfile.demo -t osrr/chroma-citi__quartz:demo .
+#### Run the headless mission (default: 3 drones as upstream, structure world, 300 s sim time):
+####   docker run --rm --name osrr_quartz -e ROS_MASTER_PORT=11449 \
+####     -v /path/to/out:/root/.ros/log osrr/chroma-citi__quartz:demo
+####   options: -e NUM_DRONES=3 -e WORLD=structure -e SIM_SECONDS=300 -e WALL_TIMEOUT=1500
+#### Prints per-drone distance/goals, surface-voxel coverage over time and "[demo] RESULT: PASS|FAIL".
+#### Interactive shell:  docker run --rm -it osrr/chroma-citi__quartz:demo bash
+
+FROM osrf/ros:noetic-desktop-full
+
+ENV DEBIAN_FRONTEND=noninteractive
+SHELL ["/bin/bash", "-c"]
+
+# The base image's ROS source is snapshots.ros.org (noetic/final); retry apt-get update because a
+# transient DNS failure there only produces a warning and leaves the ROS package index empty.
+RUN for i in 1 2 3 4 5; do apt-get update; apt-cache show ros-noetic-ompl >/dev/null 2>&1 && break; sleep 15; done \
+    && apt-get install -y --no-install-recommends \
+        git python3-catkin-tools python3-wstool xmlstarlet bc autoconf automake libtool \
+        libgoogle-glog-dev libgflags-dev libprotobuf-dev protobuf-compiler \
+        libceres-dev libnlopt-dev libnlopt-cxx-dev ros-noetic-mavlink ros-noetic-ompl \
+        python3-scipy procps \
+    && rm -rf /var/lib/apt/lists/*
+# ros_numpy (apt ros-noetic-ros-numpy) is a single python package; install from source to keep apt small.
+RUN git clone --depth 1 https://github.com/eric-wieser/ros_numpy.git /tmp/ros_numpy \
+    && cd /tmp/ros_numpy && python3 setup.py install && rm -rf /tmp/ros_numpy
+
+ENV WS=/opt/ws
+WORKDIR /opt/ws/src
+
+# Third-party catkin dependencies (union of voxfield_https.rosinstall and install_https.rosinstall).
+# ceres_catkin / nlopt replaced by stubs that export the Ubuntu packages (no source download/build).
+RUN set -e; \
+    for r in catkin/catkin_simple ethz-asl/eigen_catkin ethz-asl/eigen_checks ethz-asl/gflags_catkin \
+             ethz-asl/glog_catkin ethz-asl/minkindr ethz-asl/minkindr_ros ethz-asl/protobuf_catkin \
+             zhu-he/regularized-k-means ethz-asl/mav_comm ethz-asl/mav_trajectory_generation; do \
+        git clone --depth 1 https://github.com/$r.git $(basename $r); \
+    done; \
+    for d in */; do echo "$d $(git -C $d rev-parse --short HEAD)"; done | tee /opt/ws/dep_commits.txt
+COPY docker/stubs/ceres_catkin /opt/ws/src/ceres_catkin
+COPY docker/stubs/nlopt /opt/ws/src/nlopt
+
+# QUARTZ sources at the commits pinned by the superproject's submodules.
+ARG SIM_COMMIT=e22c9b21839f2569a8f3e471e1e43823d74fa360
+ARG MF_COMMIT=c5267b4fefa0a26f98c0bc38cf76a43bd7d04d3e
+ARG MAV_COMMIT=25165488c88a9e3c6f84b42c99a5dfe2d4421789
+RUN set -e; \
+    git clone https://github.com/Chroma-CITI/QUARTZ-map-frontiers.git map-frontiers \
+    && git -C map-frontiers checkout $MF_COMMIT \
+    && git clone https://github.com/Chroma-CITI/QUARTZ-mav-voxblox.git mav_voxblox_planning \
+    && git -C mav_voxblox_planning checkout $MAV_COMMIT \
+    && git clone --filter=blob:none --no-checkout https://github.com/Chroma-CITI/QUARTZ-simulator.git drone-simulator \
+    && cd drone-simulator && git sparse-checkout init --no-cone \
+    && printf '%s\n' '/*' '!/media/' '!*.fcstd' '!*.fcstd1' '!/packages/gazebo_worlds/models/*' \
+         '/packages/gazebo_worlds/models/structure/' '!/packages/gazebo_models/models/x500/' \
+         '!/packages/gazebo_models/meshes/*' '/packages/gazebo_models/meshes/intelaero_propeller_*.dae' \
+         > .git/info/sparse-checkout \
+    && git checkout $SIM_COMMIT
+
+# Build (Release, ~4 parallel jobs to share the host).
+WORKDIR /opt/ws
+RUN source /opt/ros/noetic/setup.bash \
+    && catkin init && catkin config --extend /opt/ros/noetic --merge-devel \
+         --cmake-args -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=14 \
+    && catkin config --blacklist mav_planning_benchmark \
+    && catkin build --no-status -j4 -p2 voxblox_ros 2>&1 | tail -n 40
+RUN source /opt/ros/noetic/setup.bash \
+    && catkin build --no-status -j4 -p2 map_frontiers mav_local_planner \
+         chroma_gazebo_plugins chroma_gazebo_interfaces chroma_gazebo_models chroma_gazebo_worlds 2>&1 | tail -n 60
+
+# Runtime fixes (in-image only; repository sources untouched):
+#  - drone-simulator python nodes (pilot, pointcloud_relay, collision checker, free-space computer) are
+#    not executable in git; the upstream Dockerfile does `chmod -R 777` on the package: chmod +x.
+#  - No PX4 SITL: spawn_iris_velodyne.launch (PX4 SITL + PX4-fork iris model) is replaced by the repo's
+#    PX4-free intelaero_bugwright spawn launch, keeping the "iris_velodyne" namespace/drone_name since
+#    NBV_Selector hard-codes "/iris_velodyne_<i>/..." topics for team coordination. Original kept as
+#    spawn_iris_velodyne_px4.launch.
+#  - that launch publishes a static odom->base_link identity which fights the body plugin's dynamic
+#    world->base_link TF (two parents for base_link): dropped.
+#  - simulation_pilot.py rotates trajectories by -90 deg (ROS world -> Gazebo world), matching the PX4
+#    iris setup (static world->map +90 deg); the intelaero body plugin publishes odometry/TF directly in
+#    the Gazebo "world" frame (ROS world == Gazebo world): identity. run_demo.sh rotates the world
+#    bounding box accordingly.
+RUN D=/opt/ws/src/drone-simulator/packages && M=$D/gazebo_models/launch \
+    && chmod +x $D/gazebo_interfaces/src/*.py /opt/ws/src/map-frontiers/planning/scripts/*.py \
+    && mv $M/spawn_iris_velodyne.launch $M/spawn_iris_velodyne_px4.launch \
+    && sed -e '/name="base_link_to_odom_publisher"/d' \
+           -e 's|models/$(arg name)/model.xacro|models/intelaero_bugwright/model.xacro|' \
+           $M/spawn_intelaero_bugwright.launch > $M/spawn_iris_velodyne.launch \
+    && sed -i 's/quaternion_from_euler(0, 0, -math.pi \/ 2)/quaternion_from_euler(0, 0, 0)/' $D/gazebo_interfaces/src/simulation_pilot.py \
+    && grep -c "intelaero_bugwright/model.xacro" $M/spawn_iris_velodyne.launch \
+    && grep -n "quaternion_from_euler(0, 0, 0)" $D/gazebo_interfaces/src/simulation_pilot.py \
+    && ! grep -q base_link_to_odom_publisher $M/spawn_iris_velodyne.launch
+
+# Upstream bug: MultiRobotCoordinator::isReconfigurationPossible() sums the team's replanning status
+# into an UNINITIALIZED `float result;` and returns true only if it is 0, so the global imbalance
+# correction (regularized k-means + Hungarian reassignment, the paper's "sparse workload
+# redistribution") essentially never fires in this build (observed: 0 triggers in 852 evaluations).
+# Initialize it to 0 and rebuild map_frontiers only.
+RUN F=/opt/ws/src/map-frontiers/planning/include/planning/modules/MultiRobotCoordinator.h \
+    && sed -i '/bool MultiRobotCoordinator::isReconfigurationPossible/,/return false;/ s/float result; /float result = 0.0f; /' $F \
+    && grep -n "float result = 0.0f;" $F \
+    && source /opt/ros/noetic/setup.bash \
+    && catkin build --no-status --no-deps -j4 map_frontiers 2>&1 | tail -n 8
+
+COPY params /root/params
+COPY profiles /root/profiles
+COPY scripts /root/scripts
+COPY docker/demo /opt/quartz_demo
+RUN chmod +x /opt/quartz_demo/*.sh
+CMD ["/opt/quartz_demo/run_demo.sh"]

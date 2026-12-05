@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.0.2)
+project(nlopt)
+find_package(catkin REQUIRED)
+find_library(NLOPT_LIB nlopt REQUIRED)
+find_path(NLOPT_INC nlopt.h REQUIRED)
+catkin_package(INCLUDE_DIRS ${NLOPT_INC} LIBRARIES ${NLOPT_LIB})

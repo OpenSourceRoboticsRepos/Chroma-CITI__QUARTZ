@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.0.2)
+project(ceres_catkin)
+find_package(catkin REQUIRED)
+find_package(Ceres REQUIRED)
+catkin_package(INCLUDE_DIRS ${CERES_INCLUDE_DIRS} LIBRARIES ${CERES_LIBRARIES})
