@@ -157,7 +157,8 @@ runs end to end headless on CPU and produces a map and per-drone workload logs.
 ## How to reproduce
 
 ```
-cd /data/ecervera/OSRR/IROS/2026/repos/Chroma-CITI__QUARTZ
+git clone --recurse-submodules -b osrr-replication https://github.com/OpenSourceRoboticsRepos/Chroma-CITI__QUARTZ.git
+cd Chroma-CITI__QUARTZ
 docker build --progress=plain -f docker/Dockerfile.demo -t osrr/chroma-citi__quartz:demo .
 docker run --rm --name osrr_quartz -e ROS_MASTER_PORT=11449 -e ROS_DOMAIN_ID=149 \
   -v /tmp/quartz_out:/root/.ros/log osrr/chroma-citi__quartz:demo
