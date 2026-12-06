@@ -5,22 +5,22 @@ repo: Chroma-CITI__QUARTZ
 url: https://github.com/Chroma-CITI/QUARTZ
 commit: 5b49601
 paper: Quality-Adaptive Multi-UAV 3D Reconstruction with Sparse Workload Redistribution
-languages: C++, Python (superproject: Python scripts + docker-compose; code in 3 submodules)
+languages: "C++, Python (superproject: Python scripts + docker-compose; code in 3 submodules)"
 ros: ROS 1 Noetic
-upstream_docker: docker-compose (4 services, PX4 SITL image, SSH clones, GUI) not run: drone-simulator submodule clone failed (early EOF on a 85 MB repo at ~20 KB/s), PX4 fork + px4io image infeasible on the network, SSH agent and X display required
+upstream_docker: "docker-compose (4 services, PX4 SITL image, SSH clones, GUI) not run: drone-simulator submodule clone failed (early EOF on a 85 MB repo at ~20 KB/s), PX4 fork + px4io image infeasible on the network, SSH agent and X display required"
 replication_files: CLAUDE.md, docker/Dockerfile.demo, docker/stubs/{ceres_catkin,nlopt}, docker/demo/{run_demo.sh,summarize.py,odom_logger.py}
 base_image: osrf/ros:noetic-desktop-full
 gpu_required: no (README recommends one; complementary pointcloud uses cupy only if USING_GPU=true)
 data: synthetic (Gazebo 'structure' world from the simulator repo, no download)
-demo: single-container headless mission: Gazebo + 3 lidar UAVs + voxblox + 3 QUARTZ NBV_Selectors + 3 mav_local_planners, 300 s sim time, TSDF/mesh saved, per-drone distance/balance + coverage curve
+demo: "single-container headless mission: Gazebo + 3 lidar UAVs + voxblox + 3 QUARTZ NBV_Selectors + 3 mav_local_planners, 300 s sim time, TSDF/mesh saved, per-drone distance/balance + coverage curve"
 run_command: docker build --progress=plain -f docker/Dockerfile.demo -t osrr/chroma-citi__quartz:demo . && docker run --rm --name osrr_quartz -e ROS_MASTER_PORT=11449 -v /tmp/quartz_out:/root/.ros/log osrr/chroma-citi__quartz:demo
 result: partial
-result_detail: 3 UAVs, 300 s sim (823 s wall, CPU): 147 NBV goals, 10 imbalance-correction replannings, flown 537/238/134 m (CV 0.56), 2.3k high-quality surface voxels plateau at ~160 s, mesh 40k vertices; no ground truth -> no coverage%/accuracy vs paper; PX4 drones replaced
+result_detail: "3 UAVs, 300 s sim (823 s wall, CPU): 147 NBV goals, 10 imbalance-correction replannings, flown 537/238/134 m (CV 0.56), 2.3k high-quality surface voxels plateau at ~160 s, mesh 40k vertices; no ground truth -> no coverage%/accuracy vs paper; PX4 drones replaced"
 fixes: drone-simulator cloned partially (blob filter + sparse, ~2 MB instead of 85 MB); ceres_catkin/nlopt replaced by stubs for Ubuntu libs; retry apt for transient snapshots.ros.org DNS failure; chmod +x simulator python nodes; PX4 iris spawn replaced by repo's PX4-free intelaero_bugwright model under iris_velodyne names; removed conflicting static odom->base_link TF; pilot -90 deg PX4 frame rotation -> identity and world bounding box rotated; empty placeholder ground-truth TSDF so ExplorationTracker does not abort; 3 drones required (assigned_views.at(2)); uninitialized float in isReconfigurationPossible set to 0; voxblox_rrt_planner (fails to compile, unused) dropped
 image_size: 5.04 GB
 build_minutes: 15
 work_minutes: 140
-date: 2026-12-05
+date: "2026-12-05"
 ---
 
 ## Summary
